@@ -17,15 +17,27 @@
             <span th:if="${canCallAdmin}" class="badge ok">allowed</span>
             <span th:unless="${canCallAdmin}" class="badge bad">not allowed</span>
         </p>
-        <p th:if="${canCallAdmin}">
-            Your access token includes the <code th:text="${adminScope}">authflow:admin</code> scope,
-            so the admin API will accept it.
-        </p>
-        <p th:unless="${canCallAdmin}">
-            The app asked for <code th:text="${adminScope}">authflow:admin</code>, but the provider
-            left it out because your account doesn't have the admin role. Granted scopes:
-            <code th:text="${grantedScopes}">openid profile</code>.
-        </p>
+        <th:block th:unless="${usesRoles}">
+            <p th:if="${canCallAdmin}">
+                Your access token includes the <code th:text="${adminScope}">authflow:admin</code> scope,
+                so the admin API will accept it.
+            </p>
+            <p th:unless="${canCallAdmin}">
+                The app asked for <code th:text="${adminScope}">authflow:admin</code>, but the provider
+                left it out because your account doesn't have the admin role. Granted scopes:
+                <code th:text="${grantedScopes}">openid profile</code>.
+            </p>
+        </th:block>
+        <th:block th:if="${usesRoles}">
+            <p th:if="${canCallAdmin}">
+                Your access token lists the <code th:text="${adminRole}">admin</code> role in
+                <code th:text="${rolesClaim}">realm_access.roles</code>, so the admin API will accept it.
+            </p>
+            <p th:unless="${canCallAdmin}">
+                The admin API looks for the <code th:text="${adminRole}">admin</code> role in
+                <code th:text="${rolesClaim}">realm_access.roles</code>. Your token doesn't have it.
+            </p>
+        </th:block>
         <p>Refresh token received: <strong th:text="${hasRefreshToken} ? 'yes' : 'no'">no</strong>.
             It stays on the server and is never shown.</p>
         <a class="button secondary" th:href="@{/api-demo}">Try both API endpoints</a>

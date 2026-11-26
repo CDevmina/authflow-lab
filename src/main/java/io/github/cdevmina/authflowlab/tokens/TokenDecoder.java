@@ -63,7 +63,7 @@ public class TokenDecoder {
             List<ClaimRow> claimRows = new ArrayList<>();
             payload.forEach((k, v) -> claimRows.add(
                 new ClaimRow(k, show(v), explainer.isTime(k) ? when(v) : null, explainer.claim(k))));
-            return new DecodedToken(raw, true, headerRows, claimRows);
+            return new DecodedToken(raw, true, headerRows, claimRows, payload);
         } catch (IllegalArgumentException | java.io.IOException e) {
             return DecodedToken.opaque(raw);
         }

@@ -42,7 +42,7 @@ public class JwtAuthorityMapper implements Converter<Jwt, Collection<GrantedAuth
     }
 
     @SuppressWarnings("unchecked")
-    static List<String> readRoles(Map<String, Object> claims, String path) {
+    public static List<String> readRoles(Map<String, Object> claims, String path) {
         Object current = claims;
         for (String part : path.split("\\.")) {
             if (!(current instanceof Map<?, ?> map)) {

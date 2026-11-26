@@ -1,14 +1,16 @@
 package io.github.cdevmina.authflowlab.tokens;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * A token split into its parts for display. Opaque tokens have no header or claims.
  */
-public record DecodedToken(String raw, boolean jwt, List<ClaimRow> header, List<ClaimRow> claims) {
+public record DecodedToken(String raw, boolean jwt, List<ClaimRow> header, List<ClaimRow> claims,
+                           Map<String, Object> payload) {
 
     public static DecodedToken opaque(String raw) {
-        return new DecodedToken(raw, false, List.of(), List.of());
+        return new DecodedToken(raw, false, List.of(), List.of(), Map.of());
     }
 
     public boolean hasClaim(String name) {
