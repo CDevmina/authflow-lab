@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Token inspector')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main>
+    <h1>Token inspector</h1>
+    <p class="lead">
+        You logged in through <strong th:text="${provider}">Asgardeo</strong>. It sent this app two
+        tokens. A JWT is three base64 parts joined by dots: a header, the claims, and a signature.
+        Below are the first two, decoded, with what each claim means.
+    </p>
+
+    <div class="card">
+        <p>
+            Admin endpoint access:
+            <span th:if="${canCallAdmin}" class="badge ok">allowed</span>
+            <span th:unless="${canCallAdmin}" class="badge bad">not allowed</span>
+        </p>
+        <p th:if="${canCallAdmin}">
+            Your access token includes the <code th:text="${adminScope}">authflow:admin</code> scope,
+            so the admin API will accept it.
+        </p>
+        <p th:unless="${canCallAdmin}">
+            The app asked for <code th:text="${adminScope}">authflow:admin</code>, but the provider
+            left it out because your account doesn't have the admin role. Granted scopes:
+            <code th:text="${grantedScopes}">openid profile</code>.
+        </p>
+        <p>Refresh token received: <strong th:text="${hasRefreshToken} ? 'yes' : 'no'">no</strong>.
+            It stays on the server and is never shown.</p>
+        <a class="button secondary" th:href="@{/api-demo}">Try both API endpoints</a>
+    </div>
+
+    <div th:replace="~{token-card :: card(${idToken}, 'ID token',
+        'Proof of who you are, for this app only. The app checked its signature, issuer, audience, expiry and nonce at login.')}"></div>
+
+    <div th:replace="~{token-card :: card(${accessToken}, 'Access token',
+        'A pass for calling APIs. This app does not read it to decide anything. It sends it to the API, and the API checks it.')}"></div>
+</main>
+</body>
+</html>

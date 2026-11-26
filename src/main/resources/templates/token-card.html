@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="card(token, title, purpose)" class="card">
+    <h3 th:text="${title}">Token</h3>
+    <p class="sub" th:text="${purpose}">What it is for</p>
+
+    <div th:if="${token == null}" class="note">The provider did not return this token.</div>
+
+    <div th:if="${token != null and !token.jwt}" class="note">
+        This token is <strong>opaque</strong>: a random reference string, not a JWT. The app can't
+        read anything from it. An API would have to ask the provider about it (token introspection).
+        In Asgardeo you can switch the application's access token type to JWT to see its claims here.
+    </div>
+
+    <th:block th:if="${token != null and token.jwt}">
+        <table>
+            <thead><tr><th>Claim</th><th>Value</th><th>What it means</th></tr></thead>
+            <tbody>
+            <tr th:each="c : ${token.claims}">
+                <td class="claim" th:text="${c.name}">iss</td>
+                <td class="value"><span th:text="${c.value}">value</span>
+                    <span class="when" th:if="${c.when != null}" th:text="${c.when}">time</span></td>
+                <td th:text="${c.explanation}">meaning</td>
+            </tr>
+            </tbody>
+        </table>
+        <details>
+            <summary>Header (how the token is signed)</summary>
+            <table>
+                <tbody>
+                <tr th:each="h : ${token.header}">
+                    <td class="claim" th:text="${h.name}">alg</td>
+                    <td class="value" th:text="${h.value}">RS256</td>
+                    <td th:text="${h.explanation}">meaning</td>
+                </tr>
+                </tbody>
+            </table>
+        </details>
+    </th:block>
+    <details th:if="${token != null}">
+        <summary>Encoded token (signature hidden)</summary>
+        <pre th:text="${token.rawWithoutSignature()}">eyJ...</pre>
+    </details>
+</section>
+</body>
+</html>
