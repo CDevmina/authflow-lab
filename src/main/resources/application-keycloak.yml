@@ -1,0 +1,27 @@
+# Local Keycloak started by docker-compose.yml. The client is public (no secret) and uses PKCE.
+keycloak:
+  issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/authflow}
+
+app:
+  security:
+    roles-claim: ${ROLES_CLAIM:realm_access.roles}
+
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-name: Keycloak
+            client-id: ${KEYCLOAK_CLIENT_ID:authflow-lab}
+            client-authentication-method: none
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            issuer-uri: ${keycloak.issuer}
+      resourceserver:
+        jwt:
+          issuer-uri: ${keycloak.issuer}
+          audiences: ${KEYCLOAK_CLIENT_ID:authflow-lab}

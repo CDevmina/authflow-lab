@@ -1,0 +1,23 @@
+# Asgardeo (https://wso2.com/asgardeo). All values come from environment variables.
+asgardeo:
+  issuer: https://api.asgardeo.io/t/${ASGARDEO_ORG}/oauth2/token
+
+spring:
+  security:
+    oauth2:
+      client:
+        registration:
+          asgardeo:
+            client-name: Asgardeo
+            client-id: ${ASGARDEO_CLIENT_ID}
+            client-secret: ${ASGARDEO_CLIENT_SECRET}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email,${app.security.admin-scope}
+        provider:
+          asgardeo:
+            issuer-uri: ${asgardeo.issuer}
+      resourceserver:
+        jwt:
+          issuer-uri: ${asgardeo.issuer}
+          audiences: ${ASGARDEO_CLIENT_ID}

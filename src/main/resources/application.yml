@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: authflow-lab
+  profiles:
+    default: asgardeo
+
+server:
+  port: ${PORT:8080}
+  # Trust X-Forwarded-* from the ingress so redirect URIs use https in the cloud.
+  forward-headers-strategy: framework
+
+app:
+  # The UI calls its own API through this URL with the logged-in user's access token.
+  api-base-url: http://localhost:${server.port}
+  security:
+    # Scope that unlocks /api/admin/**. Spring turns it into the authority SCOPE_<value>.
+    admin-scope: ${ADMIN_SCOPE:authflow:admin}
+    # Optional: a claim holding role names (dot path, e.g. realm_access.roles). Empty = scopes only.
+    roles-claim: ${ROLES_CLAIM:}
+    admin-role: ${ADMIN_ROLE:admin}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
