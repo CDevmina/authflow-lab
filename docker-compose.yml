@@ -1,0 +1,15 @@
+# Local Keycloak for trying the app without any cloud account.
+#   docker compose up -d
+#   SPRING_PROFILES_ACTIVE=keycloak ./mvnw spring-boot:run
+# Test users (local only): alice / alice (admin), bob / bob (no admin role)
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: ["start-dev", "--import-realm", "--http-port=8180"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8180"
+    volumes:
+      - ./keycloak/authflow-realm.json:/opt/keycloak/data/import/authflow-realm.json:ro
