@@ -1,1 +1,163 @@
 # authflow-lab
+
+A Spring Boot app that logs you in through Asgardeo or Keycloak with the OAuth 2.0 authorization
+code flow and PKCE, then shows you the ID token and access token it got back with every claim
+explained. It also has a small API that checks those tokens, so you can watch a normal user get a
+403 on the admin endpoint, and a logout that ends the session at the provider too.
+
+**Live:** not deployed yet (the link goes here once the Azure Container Apps job has run).
+
+![Token inspector](docs/img/tokens.png)
+
+## What's in it
+
+- Spring Boot 3.5 on Java 21, Thymeleaf pages, no JavaScript build.
+- `oauth2Login` as a confidential client with PKCE switched on (Spring only does that by default
+  for public clients). See `SecurityConfig`.
+- `/api/**` is a stateless resource server. `/api/me` takes any valid access token.
+  `/api/admin/report` needs the `authflow:admin` scope, or on Keycloak the `admin` realm role.
+- Logout uses OIDC RP-initiated logout: the browser goes to the provider's `end_session_endpoint`
+  with `id_token_hint`, so the next login asks for a password again.
+- 22 tests with spring-security-test: 401 and 403 rules, PKCE parameters on the authorization
+  request, the logout redirect, CSRF on logout, and that a browser session can't unlock the API.
+- Dockerfile (layered jar, JRE on Alpine, non-root), a Helm chart, and a GitHub Actions pipeline
+  that tests, installs the chart on a kind cluster, pushes to GHCR and deploys to Azure.
+
+## The login flow
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Browser
+    participant A as authflow-lab
+    participant P as Asgardeo / Keycloak
+    participant R as /api (resource server)
+
+    U->>A: GET /tokens
+    A->>A: make state, nonce, PKCE code_verifier
+    A-->>U: 302 to /authorize with code_challenge (S256)
+    U->>P: GET /authorize?response_type=code&code_challenge=...
+    P->>U: login page
+    U->>P: username + password
+    P-->>U: 302 to /login/oauth2/code/... with code and state
+    U->>A: GET /login/oauth2/code/...?code=...&state=...
+    A->>P: POST /token with code, code_verifier, client secret
+    P-->>A: ID token, access token, refresh token
+    A->>P: GET JWKS (public keys)
+    A->>A: check ID token signature, iss, aud, exp, nonce
+    A-->>U: session cookie, show token inspector
+
+    Note over U,R: Calling the API
+    U->>A: GET /api-demo?call=admin
+    A->>R: GET /api/admin/report, Authorization: Bearer access token
+    R->>R: check signature, iss, aud, exp, then scope or role
+    R-->>A: 200, or 403 insufficient_scope
+    A-->>U: show status and why
+
+    Note over U,P: Logout
+    U->>A: POST /logout (with CSRF token)
+    A-->>U: 302 to end_session_endpoint with id_token_hint
+    U->>P: end session
+    P-->>U: 302 back to post_logout_redirect_uri
+```
+
+![A user without the admin role gets 403](docs/img/api-403.png)
+
+## Run it locally
+
+You need Java 21. Docker is only needed for the Keycloak option.
+
+### Quickest: local Keycloak, no account needed
+
+```bash
+docker compose up -d
+SPRING_PROFILES_ACTIVE=keycloak ./mvnw spring-boot:run
+```
+
+Open http://localhost:8080 and log in as `alice` / `alice` (has the admin role) or `bob` / `bob`
+(doesn't). These users only exist in the local Keycloak started by `docker-compose.yml`.
+
+### With Asgardeo
+
+```bash
+cp .env.example .env      # fill in your org, client ID and secret
+set -a; . ./.env; set +a
+./mvnw spring-boot:run
+```
+
+### Tests
+
+```bash
+./mvnw verify
+```
+
+## Point it at your own tenant
+
+### Asgardeo
+
+Full click-by-click steps are in [docs/asgardeo-setup.md](docs/asgardeo-setup.md). In short:
+
+1. Create a Traditional Web Application (OpenID Connect).
+2. Authorized redirect URL: `http://localhost:8080/login/oauth2/code/asgardeo`. Allowed origin:
+   `http://localhost:8080`.
+3. In the Protocol tab: grant types Code and Refresh Token, PKCE mandatory, access token type JWT.
+4. Create an API resource with the scope `authflow:admin`, authorize it for the app with
+   role-based access, and create an `admin` role that grants that scope.
+5. Set these environment variables:
+
+| Variable | Example |
+|---|---|
+| `ASGARDEO_ORG` | `myorg` (the part after `/t/` in your Asgardeo URLs) |
+| `ASGARDEO_CLIENT_ID` | from the app's Protocol tab |
+| `ASGARDEO_CLIENT_SECRET` | from the app's Protocol tab |
+| `ADMIN_SCOPE` | `authflow:admin` (change it if your scope is named differently) |
+
+The issuer the app uses is `https://api.asgardeo.io/t/<ASGARDEO_ORG>/oauth2/token`. Spring reads
+the rest (authorize, token, JWKS and end-session URLs) from the provider's discovery document.
+
+### Keycloak
+
+Use the `keycloak` profile and set:
+
+| Variable | Default |
+|---|---|
+| `KEYCLOAK_ISSUER` | `http://localhost:8180/realms/authflow` |
+| `KEYCLOAK_CLIENT_ID` | `authflow-lab` |
+| `ROLES_CLAIM` | `realm_access.roles` |
+| `ADMIN_ROLE` | `admin` |
+
+Your client needs the redirect URI `http://<host>/login/oauth2/code/keycloak`, PKCE S256, a
+post-logout redirect URI of `http://<host>/`, and an audience mapper that puts the client ID in the
+access token's `aud`. `keycloak/authflow-realm.json` has a working example.
+
+## Kubernetes
+
+```bash
+kind create cluster
+./ci/kind/smoke-test.sh
+```
+
+That builds the image, loads it into kind, starts a throwaway Keycloak, installs the chart and
+checks health, the 401 on the API and PKCE on the login redirect. CI runs the same script.
+
+To install against Asgardeo instead:
+
+```bash
+kubectl create secret generic authflow-lab-idp \
+  --from-literal=ASGARDEO_CLIENT_ID=... --from-literal=ASGARDEO_CLIENT_SECRET=...
+helm install authflow charts/authflow-lab \
+  --set config.ASGARDEO_ORG=myorg --set existingSecret=authflow-lab-idp
+```
+
+## Deploying to Azure
+
+The live site runs on Azure Container Apps, scaled to zero when idle. GitHub Actions logs in to
+Azure with OpenID Connect federation, so there is no Azure password in the repo or in GitHub
+secrets. The one-time setup is in [docs/azure-setup.md](docs/azure-setup.md).
+
+## Secrets
+
+Nothing secret is committed. The Asgardeo client secret comes from an environment variable, a
+Kubernetes Secret or a Container Apps secret. `.env` is git-ignored, and CI runs gitleaks on every
+push. The Keycloak client is public (no secret), and the `alice`/`bob` passwords only exist in the
+local test realm.
