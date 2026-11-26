@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout :: head('Home')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main>
+    <h1>See what actually happens when you log in</h1>
+    <p class="lead">
+        This app signs you in through an external identity provider (Asgardeo or Keycloak) using
+        the OAuth 2.0 authorization code flow with PKCE. Then it shows you the tokens you got back,
+        explains every field, and lets you call an API that checks those tokens.
+    </p>
+
+    <div sec:authorize="!isAuthenticated()">
+        <a class="button" th:href="@{/tokens}">Log in and inspect my tokens</a>
+    </div>
+    <div sec:authorize="isAuthenticated()">
+        <p>You are logged in as <strong th:text="${user.fullName ?: user.subject}">name</strong>.</p>
+        <a class="button" th:href="@{/tokens}">Open the token inspector</a>
+        <a class="button secondary" th:href="@{/api-demo}">Try the API</a>
+    </div>
+
+    <h2>What to look at</h2>
+    <ol class="steps">
+        <li><strong>Login.</strong> You leave this site and sign in at the identity provider. This app never sees your password.</li>
+        <li><strong>Tokens.</strong> The provider sends back an ID token (who you are) and an access token (what you may do).</li>
+        <li><strong>API.</strong> Two endpoints: one any signed-in user can call, and one that needs the admin permission.</li>
+        <li><strong>Logout.</strong> Ends your session here and at the provider, so the next login asks for your password again.</li>
+    </ol>
+</main>
+</body>
+</html>

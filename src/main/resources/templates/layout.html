@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' | authflow-lab'">authflow-lab</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="nav" class="nav">
+    <a class="brand" th:href="@{/}">authflow-lab</a>
+    <nav>
+        <a th:href="@{/tokens}">Token inspector</a>
+        <a th:href="@{/api-demo}">API demo</a>
+    </nav>
+    <div class="who">
+        <th:block sec:authorize="isAuthenticated()">
+            <span sec:authentication="principal.attributes['email'] ?: principal.name">user</span>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="link">Log out</button>
+            </form>
+        </th:block>
+        <a sec:authorize="!isAuthenticated()" class="button small" th:href="@{/tokens}">Log in</a>
+    </div>
+</header>
+</body>
+</html>
