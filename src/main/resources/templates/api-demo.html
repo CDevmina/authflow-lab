@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('API demo')}"></head>
+<body>
+<header th:replace="~{layout :: nav}"></header>
+<main>
+    <h1>Call the API with your access token</h1>
+    <p class="lead">
+        The API is a separate set of endpoints that only trusts bearer tokens. When you press a
+        button, this app's server sends your access token in the <code>Authorization</code> header
+        and shows you the raw response.
+    </p>
+
+    <div class="card">
+        <h3>GET /api/me</h3>
+        <p class="sub">Any signed-in user can call this.</p>
+        <a class="button" th:href="@{/api-demo(call='me')}">Call /api/me</a>
+    </div>
+
+    <div class="card">
+        <h3>GET /api/admin/report</h3>
+        <p class="sub">Needs the admin scope in the access token (or the admin role on Keycloak).</p>
+        <a class="button" th:href="@{/api-demo(call='admin')}">Call /api/admin/report</a>
+    </div>
+
+    <div th:if="${result != null}" class="card result" th:classappend="${result.ok} ? 'ok' : 'bad'">
+        <h3>
+            <span th:text="${result.request}">GET /api/me</span>
+            <span class="badge" th:classappend="${result.ok} ? 'ok' : 'bad'" th:text="${result.status}">200</span>
+        </h3>
+        <p th:text="${result.meaning()}">meaning</p>
+        <p th:if="${result.wwwAuthenticate != null}">
+            The API also sent this header, which says why:
+            <code th:text="'WWW-Authenticate: ' + ${result.wwwAuthenticate}">header</code>
+        </p>
+        <pre th:if="${!#strings.isEmpty(result.body)}" th:text="${result.body}">{}</pre>
+    </div>
+</main>
+</body>
+</html>
