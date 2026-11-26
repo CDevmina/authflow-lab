@@ -1,0 +1,8 @@
+# Helm values for the kind smoke test: run against the in-cluster Keycloak.
+image:
+  repository: authflow-lab
+  tag: ci
+  pullPolicy: Never
+profile: keycloak
+config:
+  KEYCLOAK_ISSUER: http://keycloak:8180/realms/authflow
