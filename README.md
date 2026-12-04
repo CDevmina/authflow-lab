@@ -7,6 +7,14 @@ explained. It also has a small API that checks those tokens, so you can watch a 
 
 **Live:** not deployed yet (the link goes here once the Azure Container Apps job has run).
 
+![Home page with an example JWT split into its parts](docs/img/home.png)
+
+The home page walks through all eleven requests of the login as an animated sequence diagram. You can step through it or click any arrow:
+
+![Login flow walkthrough](docs/img/flow.png)
+
+After logging in, the token inspector decodes both tokens and colours each part:
+
 ![Token inspector](docs/img/tokens.png)
 
 ## What's in it
