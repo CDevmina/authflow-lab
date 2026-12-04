@@ -4,13 +4,18 @@
 <body>
 <header th:replace="~{layout :: nav}"></header>
 <main>
-    <h1>Token inspector</h1>
+    <div class="page-head">
+    <p class="kicker">Token inspector</p>
+    <h1>Your tokens, <span class="grad">decoded</span></h1>
     <p class="lead">
         You logged in through <strong th:text="${provider}">Asgardeo</strong>. It sent this app two
         tokens. A JWT is three base64 parts joined by dots: a header, the claims, and a signature.
-        Below are the first two, decoded, with what each claim means.
+        Below are the first two, decoded, with what each claim means. Hover the coloured chips to see
+        which part is which.
     </p>
+    </div>
 
+    <div class="status-grid">
     <div class="card">
         <p>
             Admin endpoint access:
@@ -38,9 +43,15 @@
                 <code th:text="${rolesClaim}">realm_access.roles</code>. Your token doesn't have it.
             </p>
         </th:block>
-        <p>Refresh token received: <strong th:text="${hasRefreshToken} ? 'yes' : 'no'">no</strong>.
+        <a class="button secondary" th:href="@{/api-demo}">Try both API endpoints <span class="arrow">→</span></a>
+    </div>
+    <div class="card stat">
+        <span class="label">Signed in through</span>
+        <span class="big" th:text="${provider}">Asgardeo</span>
+        <span class="label" style="margin-top:12px">Refresh token</span>
+        <p style="margin:0">Refresh token received: <strong th:text="${hasRefreshToken} ? 'yes' : 'no'">no</strong>.
             It stays on the server and is never shown.</p>
-        <a class="button secondary" th:href="@{/api-demo}">Try both API endpoints</a>
+    </div>
     </div>
 
     <div th:replace="~{token-card :: card(${idToken}, 'ID token',
@@ -49,5 +60,6 @@
     <div th:replace="~{token-card :: card(${accessToken}, 'Access token',
         'A pass for calling APIs. This app does not read it to decide anything. It sends it to the API, and the API checks it.')}"></div>
 </main>
+<footer th:replace="~{layout :: foot}"></footer>
 </body>
 </html>

@@ -1,9 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<section th:fragment="card(token, title, purpose)" class="card">
-    <h3 th:text="${title}">Token</h3>
-    <p class="sub" th:text="${purpose}">What it is for</p>
+<section th:fragment="card(token, title, purpose)" class="card token-card">
+    <div class="head">
+        <div>
+            <h3 th:text="${title}">Token</h3>
+            <p class="sub" th:text="${purpose}">What it is for</p>
+        </div>
+        <span class="kind" th:if="${token != null}" th:text="${token.jwt} ? 'JWT' : 'Opaque'">JWT</span>
+    </div>
 
     <div th:if="${token == null}" class="note">The provider did not return this token.</div>
 
@@ -13,11 +18,22 @@
         In Asgardeo you can switch the application's access token type to JWT to see its claims here.
     </div>
 
-    <th:block th:if="${token != null and token.jwt}">
+    <th:block th:if="${token != null and token.jwt}"
+              th:with="parts=${#strings.arraySplit(token.rawWithoutSignature(), '.')}">
+        <div class="encoded">
+            <p class="jwt"><span class="part-h" th:text="${parts[0]}">eyJ</span><span class="dot">.</span><span
+                class="part-p" th:text="${parts[1]}">eyJ</span><span class="dot">.</span><span
+                class="part-s" th:text="${parts.length > 2} ? ${parts[2]} : ''">[signature hidden]</span></p>
+            <ul class="legend">
+                <li style="--c: var(--h)" data-part="h">Header</li>
+                <li style="--c: var(--p)" data-part="p">Payload, decoded below</li>
+                <li style="--c: var(--s)" data-part="s">Signature, hidden so the token can't be reused</li>
+            </ul>
+        </div>
         <table>
             <thead><tr><th>Claim</th><th>Value</th><th>What it means</th></tr></thead>
             <tbody>
-            <tr th:each="c : ${token.claims}">
+            <tr th:each="c : ${token.claims}" th:attr="data-claim=${c.name}">
                 <td class="claim" th:text="${c.name}">iss</td>
                 <td class="value"><span th:text="${c.value}">value</span>
                     <span class="when" th:if="${c.when != null}" th:text="${c.when}">time</span></td>
@@ -38,8 +54,8 @@
             </table>
         </details>
     </th:block>
-    <details th:if="${token != null}">
-        <summary>Encoded token (signature hidden)</summary>
+    <details th:if="${token != null and !token.jwt}">
+        <summary>Token value (shortened)</summary>
         <pre th:text="${token.rawWithoutSignature()}">eyJ...</pre>
     </details>
 </section>
