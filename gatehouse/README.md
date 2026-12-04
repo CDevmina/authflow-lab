@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gatehouse: Google sign-in for Next.js
 
-## Getting Started
+A small, working Next.js app that signs people in with Google through [Auth.js](https://authjs.dev) (v5). Sign in and it issues you an access pass, shows your live session, and lets you try an admin page you aren't allowed into.
 
-First, run the development server:
+It's meant as a clear reference for the pieces most apps need on day one:
 
-```bash
+- **Google sign-in** with PKCE and state checks. Accounts whose email Google hasn't verified are refused.
+- **Protected pages.** `src/proxy.ts` sends signed-out visitors to `/signin`, and each page checks the session again on the server (`src/lib/session.ts`), so a wrong matcher doesn't open anything.
+- **Roles.** Emails in `ADMIN_EMAILS` get the `admin` role. Everyone else is a `member`. Members who open `/admin` get a real 403 status and a designed 403 page.
+- **A protected API route.** `GET /api/me` returns 401 without a session and the session as JSON with one.
+- **Safe redirects.** After sign-in you go back to the page you asked for, and only to paths on this site.
+- **No database.** The session is an encrypted, httpOnly JWT cookie that lasts 8 hours.
+
+Built on Next.js 16 (App Router, Cache Components) and React 19.
+
+## Run it locally
+
+```sh
+npm install
+cp .env.example .env.local   # then fill it in, see below
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Without Google credentials
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set `AUTH_DEMO_LOGIN=1` in `.env.local` and the sign-in page shows two demo buttons, Member and Admin. Put `admin@demo.local` in `ADMIN_EMAILS` to make the Admin one an admin. The demo provider is only registered when `NODE_ENV` isn't `production`, so it can't be switched on in a deployed build.
 
-## Learn More
+### With Google
 
-To learn more about Next.js, take a look at the following resources:
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type **Web application**.
+2. Add the authorised redirect URIs:
+   - `http://localhost:3000/api/auth/callback/google`
+   - `https://<your-domain>/api/auth/callback/google`
+3. Copy the client ID and secret into `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+4. Generate `AUTH_SECRET` with `npx auth secret`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Name | What it's for |
+| --- | --- |
+| `AUTH_SECRET` | Encrypts the session cookie. Any long random string. |
+| `AUTH_GOOGLE_ID` | Google OAuth client ID. |
+| `AUTH_GOOGLE_SECRET` | Google OAuth client secret. |
+| `ADMIN_EMAILS` | Comma-separated emails that get the admin role. Read on every request. |
+| `AUTH_DEMO_LOGIN` | `1` shows local demo accounts. Ignored in production. |
+| `AUTH_URL` | Only needed if the app runs behind a proxy that hides the real host. |
 
-## Deploy on Vercel
+## Where things live
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| File | What it does |
+| --- | --- |
+| `src/auth.ts` | Auth.js setup: providers, session length, callbacks for email verification and roles. |
+| `src/proxy.ts` | Redirects signed-out visitors, sets the 403 status for non-admins on `/admin`. |
+| `src/lib/session.ts` | `requireSession()` and `requireRole()` for server components. |
+| `src/lib/roles.ts` | Turns an email into a role. |
+| `src/app/api/me/route.ts` | Example protected API route. |
+| `src/components/Pass.tsx` | The access pass on the home page, dashboard and 403 page. |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
+
+It deploys to Vercel with no changes: import the repo, add the environment variables above, and add the production callback URL to the Google client. `next.config.ts` also sets `output: "standalone"`, so it runs in a container with `node .next/standalone/server.js` if you'd rather host it yourself.
