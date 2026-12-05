@@ -9,6 +9,7 @@ const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight
 const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL ?? "https://gatehouse-nextjs.vercel.app"),
   title: { default: "Gatehouse: Google sign-in for Next.js", template: "%s · Gatehouse" },
   description:
     "A working Next.js app with Google sign-in through Auth.js, protected pages, a protected API route and admin-only access.",

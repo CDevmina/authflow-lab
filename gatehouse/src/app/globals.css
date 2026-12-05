@@ -104,25 +104,6 @@ a {
   text-decoration: none;
 }
 
-.wordmark-mark {
-  width: 26px;
-  height: 30px;
-  border-radius: 7px 7px 9px 9px;
-  background: var(--cobalt);
-  position: relative;
-}
-
-.wordmark-mark::after {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  width: 10px;
-  height: 4px;
-  margin-left: -5px;
-  border-radius: 4px;
-  background: var(--fog);
-}
 
 .site-nav {
   display: flex;

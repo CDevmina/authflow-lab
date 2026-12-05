@@ -1,5 +1,7 @@
 # Gatehouse: Google sign-in for Next.js
 
+Live at https://gatehouse-nextjs.vercel.app
+
 A small, working Next.js app that signs people in with Google through [Auth.js](https://authjs.dev) (v5). Sign in and it issues you an access pass, shows your live session, and lets you try an admin page you aren't allowed into.
 
 It's meant as a clear reference for the pieces most apps need on day one:
