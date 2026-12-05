@@ -1,11 +1,13 @@
 # authflow-lab
 
+[![CI](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml)
+
 A Spring Boot app that logs you in through Asgardeo or Keycloak with the OAuth 2.0 authorization
 code flow and PKCE, then shows you the ID token and access token it got back with every claim
 explained. It also has a small API that checks those tokens, so you can watch a normal user get a
 403 on the admin endpoint, and a logout that ends the session at the provider too.
 
-**Live:** not deployed yet (the link goes here once the Azure Container Apps job has run).
+**Live:** https://authflow-lab.victoriousisland-2e8537b5.southeastasia.azurecontainerapps.io (it scales to zero, so the first visit after a quiet spell is slow while it starts)
 
 ![Home page with an example JWT split into its parts](docs/img/home.png)
 
