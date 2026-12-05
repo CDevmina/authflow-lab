@@ -1,0 +1,32 @@
+name: CI
+
+# Vercel builds and deploys on its own. This runs ESLint (which Vercel's
+# build skips) and the type-checked production build on every PR. next build
+# is also the type check: it generates the PageProps and LayoutProps types
+# that a bare tsc run can't see.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Lint and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
