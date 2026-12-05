@@ -43,7 +43,7 @@ public class SecurityConfig {
     @Order(2)
     SecurityFilterChain webChain(HttpSecurity http, ClientRegistrationRepository registrations) throws Exception {
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/css/**", "/error", "/actuator/health/**").permitAll()
+                .requestMatchers("/", "/css/**", "/js/**", "/img/**", "/favicon.svg", "/error", "/actuator/health/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(login -> login
                 .authorizationEndpoint(ep -> ep.authorizationRequestResolver(pkceResolver(registrations))))

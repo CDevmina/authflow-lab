@@ -4,18 +4,28 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' | authflow-lab'">authflow-lab</title>
+    <meta name="description" content="A live OAuth 2.0 and OpenID Connect lab: log in through a real identity provider, decode the tokens you get back and call an API that checks them.">
+    <meta name="theme-color" content="#0b0f19">
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script defer th:src="@{/js/app.js}"></script>
 </head>
 <body>
 <header th:fragment="nav" class="nav">
-    <a class="brand" th:href="@{/}">authflow-lab</a>
-    <nav>
-        <a th:href="@{/tokens}">Token inspector</a>
-        <a th:href="@{/api-demo}">API demo</a>
+    <a class="brand" th:href="@{/}"><img th:src="@{/img/logo.svg}" alt="">authflow-lab</a>
+    <nav aria-label="Main">
+        <a th:href="@{/}" data-path="/">How it works</a>
+        <a th:href="@{/tokens}" data-path="/tokens">Token inspector</a>
+        <a th:href="@{/api-demo}" data-path="/api-demo">API demo</a>
     </nav>
     <div class="who">
-        <th:block sec:authorize="isAuthenticated()">
-            <span th:text="${#authentication.principal.attributes['email'] ?: #authentication.name}">user</span>
+        <th:block sec:authorize="isAuthenticated()"
+                  th:with="who=${#authentication.principal.attributes['email'] ?: #authentication.name}">
+            <span class="avatar" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(who, 0, 1))}">A</span>
+            <span class="email" th:text="${who}">user</span>
             <form th:action="@{/logout}" method="post">
                 <button type="submit" class="link">Log out</button>
             </form>
@@ -23,5 +33,10 @@
         <a sec:authorize="!isAuthenticated()" class="button small" th:href="@{/tokens}">Log in</a>
     </div>
 </header>
+<footer th:fragment="foot" class="foot">
+    <span>authflow-lab. OAuth 2.0 authorization code flow with PKCE, OpenID Connect, JWT access tokens.</span>
+    <span>Spring Boot 3 and Spring Security, Asgardeo or Keycloak, on Azure Container Apps.
+        <a href="https://github.com/CDevmina/authflow-lab">Source on GitHub</a></span>
+</footer>
 </body>
 </html>

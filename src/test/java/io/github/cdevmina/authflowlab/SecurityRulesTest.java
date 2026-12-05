@@ -102,6 +102,14 @@ class SecurityRulesTest {
         }
 
         @Test
+        void homePageAssetsArePublic() throws Exception {
+            // The home page is public, so its script, logo and favicon must load before login too.
+            mvc.perform(get("/js/app.js")).andExpect(status().isOk());
+            mvc.perform(get("/img/logo.svg")).andExpect(status().isOk());
+            mvc.perform(get("/favicon.svg")).andExpect(status().isOk());
+        }
+
+        @Test
         void protectedPageRedirectsToProvider() throws Exception {
             mvc.perform(get("/tokens"))
                 .andExpect(status().is3xxRedirection())
