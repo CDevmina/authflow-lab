@@ -1,8 +1,12 @@
 # Gatehouse: Google sign-in for Next.js
 
-[![CI](https://github.com/CDevmina/nextjs-google-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/nextjs-google-auth/actions/workflows/ci.yml)
+[![Gatehouse CI](https://github.com/CDevmina/authflow-lab/actions/workflows/gatehouse.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/gatehouse.yml)
 
 Live at https://gatehouse-nextjs.vercel.app
+
+Part of [authflow-lab](../README.md). File paths below are relative to this `gatehouse/` folder.
+
+![Gatehouse home page](docs/home.png)
 
 A small, working Next.js app that signs people in with Google through [Auth.js](https://authjs.dev) (v5). Sign in and it issues you an access pass, shows your live session, and lets you try an admin page you aren't allowed into.
 
@@ -15,11 +19,14 @@ It's meant as a clear reference for the pieces most apps need on day one:
 - **Safe redirects.** After sign-in you go back to the page you asked for, and only to paths on this site.
 - **No database.** The session is an encrypted, httpOnly JWT cookie that lasts 8 hours.
 
+![The 403 page a member sees on /admin](docs/forbidden.png)
+
 Built on Next.js 16 (App Router, Cache Components) and React 19.
 
 ## Run it locally
 
 ```sh
+cd gatehouse
 npm install
 cp .env.example .env.local   # then fill it in, see below
 npm run dev
@@ -64,4 +71,4 @@ Set `AUTH_DEMO_LOGIN=1` in `.env.local` and the sign-in page shows two demo butt
 
 ## Deploy
 
-It deploys to Vercel with no changes: import the repo, add the environment variables above, and add the production callback URL to the Google client. `next.config.ts` also sets `output: "standalone"`, so it runs in a container with `node .next/standalone/server.js` if you'd rather host it yourself.
+It deploys to Vercel: import the repo, set the project's Root Directory to `gatehouse`, add the environment variables above, and add the production callback URL to the Google client. `vercel.json` skips a build when a commit changes nothing under `gatehouse/`, so work on the Spring Boot lab doesn't redeploy Gatehouse. `next.config.ts` also sets `output: "standalone"`, so it runs in a container with `node .next/standalone/server.js` if you'd rather host it yourself.
