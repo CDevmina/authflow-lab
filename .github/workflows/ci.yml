@@ -1,8 +1,14 @@
 name: CI
 
+# The Spring Boot lab at the repo root. Gatehouse (gatehouse/) has its own
+# workflow. Pull requests always run this one, because main requires its
+# checks. Pushes to main that only touch Gatehouse skip it, so they don't
+# rebuild and republish the lab's image.
+
 on:
   push:
     branches: [main]
+    paths-ignore: ["gatehouse/**", ".github/workflows/gatehouse.yml"]
   pull_request:
   workflow_dispatch:
 
