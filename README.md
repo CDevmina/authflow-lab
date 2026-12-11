@@ -1,6 +1,47 @@
 # authflow-lab
 
-[![CI](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml)
+[![Lab CI](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml)
+[![Gatehouse CI](https://github.com/CDevmina/authflow-lab/actions/workflows/gatehouse.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/gatehouse.yml)
+
+Two working sign-in apps in one repo:
+
+| | What it is | Stack | Live |
+|---|---|---|---|
+| [Gatehouse](gatehouse/) | "Sign in with Google" for a website, with roles, a locked admin area and a protected API | Next.js 16, Auth.js v5, Google OAuth | https://gatehouse-nextjs.vercel.app |
+| [The lab](#the-lab-oauth-20-step-by-step) | Logs you in through Asgardeo or Keycloak and shows every request and token of the login | Spring Boot 3.5, Java 21, Helm, Azure | [authflow-lab on Azure](https://authflow-lab.victoriousisland-2e8537b5.southeastasia.azurecontainerapps.io) |
+
+Gatehouse is the one to copy from if you want Google sign-in in your own app. The lab is for
+seeing what actually happens behind a "Sign in" button.
+
+## Gatehouse: Google sign-in for Next.js
+
+![Gatehouse home page](gatehouse/docs/home.png)
+
+Sign in with Google and Gatehouse issues you an access pass, shows your live session, and lets you
+try an admin page you aren't allowed into. It covers what most apps need on day one:
+
+- Google sign-in through Auth.js with PKCE and state checks. Accounts whose email Google hasn't
+  verified are refused.
+- Signed-out visitors are sent to `/signin`, and every protected page checks the session again
+  on the server, so a wrong route matcher doesn't open anything.
+- Emails listed in `ADMIN_EMAILS` get the `admin` role and everyone else is a `member`. A member
+  who opens `/admin` gets a real 403 status and a proper 403 page.
+- `GET /api/me` answers 401 without a session and returns the session as JSON with one.
+- After sign-in you go back to the page you asked for, and only to paths on this site.
+- No database: the session is an encrypted, httpOnly cookie that lasts 8 hours.
+
+```bash
+cd gatehouse
+npm install
+cp .env.example .env.local   # set AUTH_DEMO_LOGIN=1 to try it without Google credentials
+npm run dev
+```
+
+Setup for your own Google client, the environment variables and a map of the code are in
+[gatehouse/README.md](gatehouse/README.md). Gatehouse started in its own repo
+(`nextjs-google-auth`) and moved here with its full history.
+
+## The lab: OAuth 2.0 step by step
 
 A Spring Boot app that logs you in through Asgardeo or Keycloak with the OAuth 2.0 authorization
 code flow and PKCE, then shows you the ID token and access token it got back with every claim
@@ -19,7 +60,7 @@ After logging in, the token inspector decodes both tokens and colours each part:
 
 ![Token inspector](docs/img/tokens.png)
 
-## What's in it
+### What's in it
 
 - Spring Boot 3.5 on Java 21, Thymeleaf pages, no JavaScript build.
 - `oauth2Login` as a confidential client with PKCE switched on (Spring only does that by default
@@ -33,7 +74,7 @@ After logging in, the token inspector decodes both tokens and colours each part:
 - Dockerfile (layered jar, JRE on Alpine, non-root), a Helm chart, and a GitHub Actions pipeline
   that tests, installs the chart on a kind cluster, pushes to GHCR and deploys to Azure.
 
-## The login flow
+### The login flow
 
 ```mermaid
 sequenceDiagram
@@ -73,11 +114,11 @@ sequenceDiagram
 
 ![A user without the admin role gets 403](docs/img/api-403.png)
 
-## Run it locally
+### Run it locally
 
 You need Java 21. Docker is only needed for the Keycloak option.
 
-### Quickest: local Keycloak, no account needed
+#### Quickest: local Keycloak, no account needed
 
 ```bash
 docker compose up -d
@@ -87,7 +128,7 @@ SPRING_PROFILES_ACTIVE=keycloak ./mvnw spring-boot:run
 Open http://localhost:8080 and log in as `alice` / `alice` (has the admin role) or `bob` / `bob`
 (doesn't). These users only exist in the local Keycloak started by `docker-compose.yml`.
 
-### With Asgardeo
+#### With Asgardeo
 
 ```bash
 cp .env.example .env      # fill in your org, client ID and secret
@@ -95,15 +136,15 @@ set -a; . ./.env; set +a
 ./mvnw spring-boot:run
 ```
 
-### Tests
+#### Tests
 
 ```bash
 ./mvnw verify
 ```
 
-## Point it at your own tenant
+### Point it at your own tenant
 
-### Asgardeo
+#### Asgardeo
 
 Full click-by-click steps are in [docs/asgardeo-setup.md](docs/asgardeo-setup.md). In short:
 
@@ -125,7 +166,7 @@ Full click-by-click steps are in [docs/asgardeo-setup.md](docs/asgardeo-setup.md
 The issuer the app uses is `https://api.asgardeo.io/t/<ASGARDEO_ORG>/oauth2/token`. Spring reads
 the rest (authorize, token, JWKS and end-session URLs) from the provider's discovery document.
 
-### Keycloak
+#### Keycloak
 
 Use the `keycloak` profile and set:
 
@@ -140,7 +181,7 @@ Your client needs the redirect URI `http://<host>/login/oauth2/code/keycloak`, P
 post-logout redirect URI of `http://<host>/`, and an audience mapper that puts the client ID in the
 access token's `aud`. `keycloak/authflow-realm.json` has a working example.
 
-## Kubernetes
+### Kubernetes
 
 ```bash
 kind create cluster
@@ -159,7 +200,7 @@ helm install authflow charts/authflow-lab \
   --set config.ASGARDEO_ORG=myorg --set existingSecret=authflow-lab-idp
 ```
 
-## Deploying to Azure
+### Deploying to Azure
 
 The live site runs on Azure Container Apps, scaled to zero when idle. GitHub Actions logs in to
 Azure with OpenID Connect federation, so there is no Azure password in the repo or in GitHub
@@ -167,7 +208,8 @@ secrets. The one-time setup is in [docs/azure-setup.md](docs/azure-setup.md).
 
 ## Secrets
 
-Nothing secret is committed. The Asgardeo client secret comes from an environment variable, a
+Nothing secret is committed in either app. Gatehouse's Google client secret and `AUTH_SECRET` live
+in Vercel's environment variables and a git-ignored `.env.local`. The Asgardeo client secret comes from an environment variable, a
 Kubernetes Secret or a Container Apps secret. `.env` is git-ignored, and CI runs gitleaks on every
 push. The Keycloak client is public (no secret), and the `alice`/`bob` passwords only exist in the
-local test realm.
+local test realm. Gatehouse's demo accounts only exist outside production builds.

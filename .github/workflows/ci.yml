@@ -1,8 +1,14 @@
 name: CI
 
+# The Spring Boot lab at the repo root. Gatehouse (gatehouse/) has its own
+# workflow. Pull requests always run this one, because main requires its
+# checks. Pushes to main that only touch Gatehouse skip it, so they don't
+# rebuild and republish the lab's image.
+
 on:
   push:
     branches: [main]
+    paths-ignore: ["gatehouse/**", ".github/workflows/gatehouse.yml"]
   pull_request:
   workflow_dispatch:
 
@@ -42,9 +48,21 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v3
+      # Scans every commit rather than using gitleaks-action, which scans a
+      # pull request from "<oldest PR commit>^" and fails when that commit has
+      # no parent, as happens when a PR brings in another repo's history.
+      # The whole history takes well under a second.
+      - name: Install gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: 8.24.3
+          SHA256: 9991e0b2903da4c8f6122b5c3186448b927a5da4deef1fe45271c3793f4ee29c
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz -C "$RUNNER_TEMP" gitleaks
+          rm gitleaks.tgz
+      - name: Scan all commits
+        run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'
 
   kind:
     name: Helm chart on kind
