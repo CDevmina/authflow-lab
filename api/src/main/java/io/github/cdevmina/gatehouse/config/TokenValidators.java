@@ -12,7 +12,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtTypeValidator;
-import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 
 /**
  * The checks every access token goes through after its signature is verified:
@@ -33,7 +34,10 @@ public final class TokenValidators {
     public static OAuth2TokenValidator<Jwt> forGatehouse(GatehouseProperties props) {
         return new DelegatingOAuth2TokenValidator<>(
             new JwtTypeValidator("at+jwt"),
-            JwtValidators.createDefaultWithIssuer(props.issuer()),
+            // Spelled out rather than JwtValidators.createDefaultWithIssuer: since Spring
+            // Security 7 that default also demands typ JWT, which would refuse at+jwt.
+            new JwtTimestampValidator(),
+            new JwtIssuerValidator(props.issuer()),
             new JwtClaimValidator<java.util.List<String>>(JwtClaimNames.AUD,
                 aud -> aud != null && aud.contains(props.audience())),
             new JwtClaimValidator<String>(JwtClaimNames.SUB, sub -> sub != null && !sub.isBlank()),
