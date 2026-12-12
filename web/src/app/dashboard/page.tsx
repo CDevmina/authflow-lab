@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AccessChecks } from "@/components/AccessChecks";
+import { ApiConsole } from "@/components/ApiConsole";
 import { PendingButton } from "@/components/GoogleButton";
 import { Pass } from "@/components/Pass";
 import { signOutAction } from "@/components/actions";
@@ -43,6 +44,15 @@ async function Dashboard() {
             <form action={signOutAction} className="panel-actions">
               <PendingButton pendingLabel="Signing out…">Sign out</PendingButton>
             </form>
+          </section>
+          <section className="panel" aria-labelledby="api-h">
+            <h2 id="api-h">Call the API with your pass</h2>
+            <p>
+              Gatehouse signs a 5-minute access token for you and calls a separate Spring Boot API on Azure. The
+              API checks the signature against Gatehouse&apos;s public key, then the issuer, audience, expiry, scope and
+              role. Try the calls that should fail too.
+            </p>
+            <ApiConsole />
           </section>
         </div>
       </div>

@@ -33,6 +33,18 @@ const steps = [
     body: "Auth.js writes an encrypted JWT into an httpOnly, SameSite=Lax cookie that lasts 8 hours. Page scripts can't read it. Every protected request checks it twice: once in the proxy and again in the page.",
     where: <>Proxy in <code>src/proxy.ts</code>, page checks in <code>src/lib/session.ts</code>.</>,
   },
+  {
+    short: "Gatehouse signs an access token",
+    title: "Gatehouse signs a short-lived token for the API",
+    body: "When you call the API, Gatehouse's server signs a 5-minute RS256 token with your ID, your role and the scopes that role allows. Members get profile:read. Admins also get reports:read. The private key never leaves the server, and the public half is published at /.well-known/jwks.json.",
+    where: <><code>issueAccessToken</code> in <code>src/lib/tokens.ts</code>, the key set in <code>src/app/.well-known/jwks.json/route.ts</code>.</>,
+  },
+  {
+    short: "The API checks the token",
+    title: "A separate API decides what you may do",
+    body: "The Spring Boot API never sees your cookie. It checks the token's signature against Gatehouse's public key, then the issuer, audience, expiry and a 10-minute lifetime cap. The admin report needs the reports:read scope and the admin role, so a member gets a 403 and a forged token gets a 401.",
+    where: <><code>api/.../SecurityConfig.java</code> and <code>TokenValidators.java</code> in the <code>api/</code> folder.</>,
+  },
 ];
 
 export function SignInFlow() {

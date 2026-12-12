@@ -8,7 +8,7 @@ COPY .mvn .mvn
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q dependency:go-offline
 COPY src src
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -DskipTests package \
- && java -Djarmode=tools -jar target/authflow-lab-*.jar extract --layers --destination /extracted
+ && java -Djarmode=tools -jar target/gatehouse-api-*.jar extract --layers --destination /extracted
 
 # ---- run: JRE only, non-root, dependencies in their own layer so app changes push a small diff ----
 FROM eclipse-temurin:25-jre-alpine
@@ -21,4 +21,4 @@ COPY --from=build /extracted/application/ ./
 USER 10001
 EXPOSE 8080
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
-ENTRYPOINT ["java", "-jar", "/app/authflow-lab-0.1.0.jar"]
+ENTRYPOINT ["java", "-jar", "/app/gatehouse-api-0.2.0.jar"]

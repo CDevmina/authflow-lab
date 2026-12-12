@@ -29,7 +29,8 @@ const included = [
   ["Google sign-in through Auth.js v5", "OAuth 2.0 with PKCE and state checks. Unverified Google emails are turned away."],
   ["Protected pages", "A proxy sends signed-out visitors to the sign-in page, and each page checks the session again on the server."],
   ["Admin-only area", "Roles come from an allowlist of emails. Members who open /admin get a proper 403 page, not a blank screen."],
-  ["Protected API route", "/api/me answers 401 without a session and returns the session as JSON with one."],
+  ["A separate API that trusts tokens, not cookies", "A Spring Boot API on Azure checks each token's signature against Gatehouse's public key, then its issuer, audience, expiry, scope and role."],
+  ["Tokens you can read", "Every API call on the dashboard shows the token that was sent, decoded claim by claim, plus the calls that should fail."],
   ["No database needed", "Sessions live in an encrypted cookie. Adding a database adapter later is a few lines."],
   ["Safe redirects", "After sign-in you return to the page you asked for, and only to paths on this site."],
 ];
@@ -41,8 +42,8 @@ export default function Home() {
         <div>
           <h1>Sign in with Google, see what you get</h1>
           <p className="hero-lede">
-            Gatehouse is a small Next.js app with real Google sign-in. Sign in and it issues you a pass, shows
-            your live session, and lets you try a page you&apos;re not allowed into.
+            Gatehouse signs you in with Google, gives you an access pass, and lets you call a separate API
+            with it. Try the admin page and the admin API as a member and watch both turn you away.
           </p>
           <div className="hero-actions">
             <Suspense fallback={<span className="skeleton" style={{ width: 240, height: 48 }} />}>
@@ -58,8 +59,8 @@ export default function Home() {
       <section className="wrap section" id="how-it-works">
         <h2>What happens when you press the button</h2>
         <p className="section-lede">
-          Five steps between the click and the dashboard. Pick one to see what it does and where it lives in the
-          code.
+          Seven steps from the click to an answer from the API. Pick one to see what it does and where it lives in
+          the code.
         </p>
         <SignInFlow />
       </section>

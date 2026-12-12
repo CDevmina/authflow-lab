@@ -1,215 +1,168 @@
-# authflow-lab
+# Gatehouse
 
-[![API CI](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml)
-[![Web CI](https://github.com/CDevmina/authflow-lab/actions/workflows/web.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/web.yml)
+[![API CI](https://github.com/CDevmina/gatehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/gatehouse/actions/workflows/ci.yml)
+[![Web CI](https://github.com/CDevmina/gatehouse/actions/workflows/web.yml/badge.svg)](https://github.com/CDevmina/gatehouse/actions/workflows/web.yml)
 
-Two working sign-in apps in one repo:
+**Live:** https://gatehouse-nextjs.vercel.app
 
-| | What it is | Stack | Live |
-|---|---|---|---|
-| [Gatehouse](web/) | "Sign in with Google" for a website, with roles, a locked admin area and a protected API | Next.js 16, Auth.js v5, Google OAuth | https://gatehouse-nextjs.vercel.app |
-| [The lab](#the-lab-oauth-20-step-by-step) | Logs you in through Asgardeo or Keycloak and shows every request and token of the login | Spring Boot 3.5, Java 21, Helm, Azure | [authflow-lab on Azure](https://authflow-lab.victoriousisland-2e8537b5.southeastasia.azurecontainerapps.io) |
+Gatehouse signs you in with Google, then lets you call a separate API with an access token it
+signed for you. The API is a Spring Boot service on Azure. It never sees your session cookie or
+anything from Google. It only trusts Gatehouse's signature, and it decides what you may do from the
+scopes and role inside the token.
 
-Gatehouse is the one to copy from if you want Google sign-in in your own app. The lab is for
-seeing what actually happens behind a "Sign in" button.
+![Gatehouse home page](docs/img/home.png)
 
-## Gatehouse: Google sign-in for Next.js
+Sign in and the dashboard gives you four calls to make:
 
-![Gatehouse home page](web/docs/home.png)
+| Call | What should happen |
+|---|---|
+| Your token to `GET /api/me` | 200, with what the API read from your token |
+| Your token to `GET /api/admin/report` | 200 for admins, 403 for members |
+| No token to `GET /api/me` | 401 |
+| A forged token to `GET /api/me` | 401. The claims were rewritten to another admin but not re-signed |
 
-Sign in with Google and Gatehouse issues you an access pass, shows your live session, and lets you
-try an admin page you aren't allowed into. It covers what most apps need on day one:
+Each answer shows the status, the response, the `WWW-Authenticate` header on a refusal, and the
+token that was sent, decoded claim by claim.
 
-- Google sign-in through Auth.js with PKCE and state checks. Accounts whose email Google hasn't
-  verified are refused.
-- Signed-out visitors are sent to `/signin`, and every protected page checks the session again
-  on the server, so a wrong route matcher doesn't open anything.
-- Emails listed in `ADMIN_EMAILS` get the `admin` role and everyone else is a `member`. A member
-  who opens `/admin` gets a real 403 status and a proper 403 page.
-- `GET /api/me` answers 401 without a session and returns the session as JSON with one.
-- After sign-in you go back to the page you asked for, and only to paths on this site.
-- No database: the session is an encrypted, httpOnly cookie that lasts 8 hours.
+![The API console on the dashboard](docs/img/api-console.png)
 
-```bash
-cd web
-npm install
-cp .env.example .env.local   # set AUTH_DEMO_LOGIN=1 to try it without Google credentials
-npm run dev
-```
-
-Setup for your own Google client, the environment variables and a map of the code are in
-[web/README.md](web/README.md). Gatehouse started in its own repo
-(`nextjs-google-auth`) and moved here with its full history.
-
-## The lab: OAuth 2.0 step by step
-
-A Spring Boot app that logs you in through Asgardeo or Keycloak with the OAuth 2.0 authorization
-code flow and PKCE, then shows you the ID token and access token it got back with every claim
-explained. It also has a small API that checks those tokens, so you can watch a normal user get a
-403 on the admin endpoint, and a logout that ends the session at the provider too.
-
-**Live:** https://authflow-lab.victoriousisland-2e8537b5.southeastasia.azurecontainerapps.io (it scales to zero, so the first visit after a quiet spell is slow while it starts)
-
-![Home page with an example JWT split into its parts](docs/img/home.png)
-
-The home page walks through all eleven requests of the login as an animated sequence diagram. You can step through it or click any arrow:
-
-![Login flow walkthrough](docs/img/flow.png)
-
-After logging in, the token inspector decodes both tokens and colours each part:
-
-![Token inspector](docs/img/tokens.png)
-
-### What's in it
-
-- Spring Boot 3.5 on Java 21, Thymeleaf pages, no JavaScript build.
-- `oauth2Login` as a confidential client with PKCE switched on (Spring only does that by default
-  for public clients). See `SecurityConfig`.
-- `/api/**` is a stateless resource server. `/api/me` takes any valid access token.
-  `/api/admin/report` needs the `authflow:admin` scope, or on Keycloak the `admin` realm role.
-- Logout uses OIDC RP-initiated logout: the browser goes to the provider's `end_session_endpoint`
-  with `id_token_hint`, so the next login asks for a password again.
-- 22 tests with spring-security-test: 401 and 403 rules, PKCE parameters on the authorization
-  request, the logout redirect, CSRF on logout, and that a browser session can't unlock the API.
-- Dockerfile (layered jar, JRE on Alpine, non-root), a Helm chart, and a GitHub Actions pipeline
-  that tests, installs the chart on a kind cluster, pushes to GHCR and deploys to Azure.
-
-### The login flow
+## How a request gets through
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor U as Browser
-    participant A as authflow-lab
-    participant P as Asgardeo / Keycloak
-    participant R as /api (resource server)
+    participant W as Gatehouse (Next.js, Vercel)
+    participant G as Google
+    participant A as Gatehouse API (Spring Boot, Azure)
 
-    U->>A: GET /tokens
-    A->>A: make state, nonce, PKCE code_verifier
-    A-->>U: 302 to /authorize with code_challenge (S256)
-    U->>P: GET /authorize?response_type=code&code_challenge=...
-    P->>U: login page
-    U->>P: username + password
-    P-->>U: 302 to /login/oauth2/code/... with code and state
-    U->>A: GET /login/oauth2/code/...?code=...&state=...
-    A->>P: POST /token with code, code_verifier, client secret
-    P-->>A: ID token, access token, refresh token
-    A->>P: GET JWKS (public keys)
-    A->>A: check ID token signature, iss, aud, exp, nonce
-    A-->>U: session cookie, show token inspector
+    U->>W: Continue with Google
+    W-->>U: 302 to Google with state and PKCE code_challenge
+    U->>G: sign in, pick an account
+    G-->>U: 302 back with a one-time code
+    U->>W: /api/auth/callback/google?code=...&state=...
+    W->>G: swap the code (with code_verifier) for an ID token
+    W->>W: refuse unverified emails, work out the role from ADMIN_EMAILS
+    W-->>U: encrypted httpOnly session cookie
 
-    Note over U,R: Calling the API
-    U->>A: GET /api-demo?call=admin
-    A->>R: GET /api/admin/report, Authorization: Bearer access token
-    R->>R: check signature, iss, aud, exp, then scope or role
-    R-->>A: 200, or 403 insufficient_scope
-    A-->>U: show status and why
-
-    Note over U,P: Logout
-    U->>A: POST /logout (with CSRF token)
-    A-->>U: 302 to end_session_endpoint with id_token_hint
-    U->>P: end session
-    P-->>U: 302 back to post_logout_redirect_uri
+    Note over U,A: Calling the API
+    U->>W: "Your token to /api/admin/report"
+    W->>W: sign a 5-minute RS256 token: sub, roles, scope, aud=gatehouse-api
+    W->>A: GET /api/admin/report, Authorization: Bearer ...
+    A->>W: GET /.well-known/jwks.json (first call only, then cached)
+    A->>A: check signature, typ, iss, aud, exp, lifetime, then scope and role
+    A-->>W: 200, or 403 insufficient_scope, or 401 invalid_token
+    W-->>U: show the answer and the decoded token
 ```
 
-![A user without the admin role gets 403](docs/img/api-403.png)
+The home page walks through the same steps. Click one to see what it does and which file does it:
 
-### Run it locally
+![The sign-in walkthrough](docs/img/flow.png)
 
-You need Java 21. Docker is only needed for the Keycloak option.
+## What's in it
 
-#### Quickest: local Keycloak, no account needed
+**Web app (`web/`).** Next.js 16 with the App Router, React 19 and Auth.js v5.
+
+- Google sign-in with PKCE and state checks. Accounts whose email Google hasn't verified are refused.
+- Roles: emails in `ADMIN_EMAILS` are admins, everyone else is a member. The list is read on every
+  request, so a change applies without anyone signing in again.
+- Pages are guarded twice: `src/proxy.ts` turns away signed-out visitors, and each page checks the
+  session again on the server. A member who opens `/admin` gets a real 403 status and a 403 page.
+- `src/lib/tokens.ts` signs the API's access tokens. Members get the `profile:read` scope and admins
+  also get `reports:read`. Tokens last 5 minutes, carry `typ: at+jwt` (RFC 9068), and are signed
+  with a private key that only the server holds. The public half is published at
+  `/.well-known/jwks.json`.
+- No database. The session is an encrypted cookie that lasts 8 hours.
+
+**API (`api/`).** Spring Boot 3.5 on Java 21, as a stateless OAuth 2.0 resource server.
+
+- Verifies each token's RS256 signature against Gatehouse's published keys, fetched on the first
+  call and cached.
+- Then checks `typ`, issuer, audience, expiry, a 10-minute cap on how long a token may claim to
+  live, and that it has a subject. See `TokenValidators`.
+- `/api/admin/report` needs both the `reports:read` scope and the `admin` role. A token with only
+  one of them gets a 403.
+- Refusals keep the standard `WWW-Authenticate: Bearer error="..."` header and add a short JSON body
+  that says why.
+- 18 tests: the access rules with MockMvc, and real signed tokens with the wrong key, issuer,
+  audience, type or lifetime.
+- Dockerfile (layered jar, JRE on Alpine, non-root), a Helm chart, and a pipeline that tests,
+  installs the chart on a kind cluster, pushes to GHCR and can deploy to Azure Container Apps.
+
+### Who signs the tokens
+
+Here Gatehouse signs its own access tokens, so every step is in one codebase you can read. A
+production system would normally have an identity provider (Auth0, Microsoft Entra ID, Asgardeo,
+Keycloak) issue them, with key rotation and revocation handled for you. The API wouldn't change
+much: it would point `GATEHOUSE_ISSUER` and `GATEHOUSE_JWKS_URI` at the provider.
+
+## Run it locally
+
+You need Node 24 and Java 21.
 
 ```bash
-docker compose up -d
-cd api && SPRING_PROFILES_ACTIVE=keycloak ./mvnw spring-boot:run
+# Terminal 1: the API, trusting a local web app
+cd api
+GATEHOUSE_ISSUER=http://localhost:3000 ./mvnw spring-boot:run
+
+# Terminal 2: the web app
+cd web
+npm install
+cp .env.example .env.local   # set AUTH_SECRET (npx auth secret) and AUTH_DEMO_LOGIN=1
+npm run dev
 ```
 
-Open http://localhost:8080 and log in as `alice` / `alice` (has the admin role) or `bob` / `bob`
-(doesn't). These users only exist in the local Keycloak started by `docker-compose.yml`.
+Open http://localhost:3000. With `AUTH_DEMO_LOGIN=1` the sign-in page has Member and Admin demo
+buttons, so you don't need Google credentials. Put `admin@demo.local` in `ADMIN_EMAILS` to make the
+Admin one an admin. Demo sign-in is never registered in a production build.
 
-#### With Asgardeo
+Locally the web app makes a throwaway signing key at start-up. In production it refuses to start
+issuing tokens without `GATEHOUSE_SIGNING_KEY`.
 
-```bash
-cp .env.example .env      # fill in your org, client ID and secret
-set -a; . ./.env; set +a
-cd api && ./mvnw spring-boot:run
-```
-
-#### Tests
+Tests:
 
 ```bash
 cd api && ./mvnw verify
+cd web && npm run lint && npm run build
 ```
 
-### Point it at your own tenant
+## Environment variables
 
-#### Asgardeo
+Web app:
 
-Full click-by-click steps are in [docs/asgardeo-setup.md](docs/asgardeo-setup.md). In short:
-
-1. Create a Traditional Web Application (OpenID Connect).
-2. Authorized redirect URL: `http://localhost:8080/login/oauth2/code/asgardeo`. Allowed origin:
-   `http://localhost:8080`.
-3. In the Protocol tab: grant types Code and Refresh Token, PKCE mandatory, access token type JWT.
-4. Create an API resource with the scope `authflow:admin`, authorize it for the app with
-   role-based access, and create an `admin` role that grants that scope.
-5. Set these environment variables:
-
-| Variable | Example |
+| Name | What it's for |
 |---|---|
-| `ASGARDEO_ORG` | `myorg` (the part after `/t/` in your Asgardeo URLs) |
-| `ASGARDEO_CLIENT_ID` | from the app's Protocol tab |
-| `ASGARDEO_CLIENT_SECRET` | from the app's Protocol tab |
-| `ADMIN_SCOPE` | `authflow:admin` (change it if your scope is named differently) |
+| `AUTH_SECRET` | Encrypts the session cookie. |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google OAuth client (Web application). Redirect URI: `https://<host>/api/auth/callback/google`. |
+| `ADMIN_EMAILS` | Comma-separated emails that get the admin role. |
+| `GATEHOUSE_SIGNING_KEY` | Private RSA key in JWK form that signs API tokens. Make one with `npm run keygen`. |
+| `GATEHOUSE_API_URL` | Where the API runs. Defaults to the live API in production. |
+| `GATEHOUSE_ISSUER` | The `iss` claim. Defaults to the live URL in production. |
+| `AUTH_DEMO_LOGIN` | `1` shows the local demo accounts. Ignored in production. |
 
-The issuer the app uses is `https://api.asgardeo.io/t/<ASGARDEO_ORG>/oauth2/token`. Spring reads
-the rest (authorize, token, JWKS and end-session URLs) from the provider's discovery document.
+API: `GATEHOUSE_ISSUER`, `GATEHOUSE_JWKS_URI` and `GATEHOUSE_AUDIENCE`. All three default to the
+live Gatehouse, so the deployed API needs no settings and holds no secrets.
 
-#### Keycloak
+## Deployment
 
-Use the `keycloak` profile and set:
-
-| Variable | Default |
-|---|---|
-| `KEYCLOAK_ISSUER` | `http://localhost:8180/realms/authflow` |
-| `KEYCLOAK_CLIENT_ID` | `authflow-lab` |
-| `ROLES_CLAIM` | `realm_access.roles` |
-| `ADMIN_ROLE` | `admin` |
-
-Your client needs the redirect URI `http://<host>/login/oauth2/code/keycloak`, PKCE S256, a
-post-logout redirect URI of `http://<host>/`, and an audience mapper that puts the client ID in the
-access token's `aud`. `keycloak/authflow-realm.json` has a working example.
-
-### Kubernetes
-
-```bash
-kind create cluster
-./ci/kind/smoke-test.sh
-```
-
-That builds the image, loads it into kind, starts a throwaway Keycloak, installs the chart and
-checks health, the 401 on the API and PKCE on the login redirect. CI runs the same script.
-
-To install against Asgardeo instead:
-
-```bash
-kubectl create secret generic authflow-lab-idp \
-  --from-literal=ASGARDEO_CLIENT_ID=... --from-literal=ASGARDEO_CLIENT_SECRET=...
-helm install authflow charts/authflow-lab \
-  --set config.ASGARDEO_ORG=myorg --set existingSecret=authflow-lab-idp
-```
-
-### Deploying to Azure
-
-The live site runs on Azure Container Apps, scaled to zero when idle. GitHub Actions logs in to
-Azure with OpenID Connect federation, so there is no Azure password in the repo or in GitHub
-secrets. The one-time setup is in [docs/azure-setup.md](docs/azure-setup.md).
+- Web app: Vercel, with the project's Root Directory set to `web`. `web/vercel.json` skips a
+  build when a commit doesn't touch `web/`.
+- API: Azure Container Apps on the Consumption plan, scaled to zero when idle, so the first
+  call after a quiet spell takes a few seconds while it starts. Setup is in
+  [docs/azure-setup.md](docs/azure-setup.md). The image is published as
+  `ghcr.io/cdevmina/authflow-lab`, the project's first name, because the live app pulls that name.
+- Kubernetes: `kind create cluster && ./ci/kind/smoke-test.sh` builds the image, installs
+  `charts/gatehouse-api` and checks health and the 401s. CI runs the same script.
 
 ## Secrets
 
-Nothing secret is committed in either app. Gatehouse's Google client secret and `AUTH_SECRET` live
-in Vercel's environment variables and a git-ignored `.env.local`. The Asgardeo client secret comes from an environment variable, a
-Kubernetes Secret or a Container Apps secret. `.env` is git-ignored, and CI runs gitleaks on every
-push. The Keycloak client is public (no secret), and the `alice`/`bob` passwords only exist in the
-local test realm. Gatehouse's demo accounts only exist outside production builds.
+Nothing secret is committed. The Google client secret, `AUTH_SECRET` and the signing key live in
+Vercel's environment variables and a git-ignored `.env.local`. The API needs no secrets because it
+only holds public keys. CI runs gitleaks over the whole history on every pull request.
+
+## History
+
+This repo started as authflow-lab, a Spring Boot app that logged in through Asgardeo or Keycloak and
+showed every request and token of the login. That version is described in a Medium article and is
+kept at the `authflow-lab-v1` tag. Gatehouse began in its own repo and moved here with its full
+history.

@@ -21,6 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
+  # The live Azure Container App pulls this image, so it keeps the project's first name.
   IMAGE: ghcr.io/cdevmina/authflow-lab
 
 jobs:
@@ -77,14 +78,14 @@ jobs:
         with:
           cluster_name: kind
       - name: Render chart
-        run: helm template authflow charts/authflow-lab -f ci/kind/values-kind.yaml
+        run: helm template gatehouse charts/gatehouse-api -f ci/kind/values-kind.yaml
       - name: Install chart and run smoke checks
         run: ./ci/kind/smoke-test.sh
       - name: Image size
-        run: docker image ls authflow-lab:ci
+        run: docker image ls gatehouse-api:ci
       - name: Pod logs on failure
         if: failure()
-        run: kubectl logs -l app.kubernetes.io/name=authflow-lab --tail=200 || true
+        run: kubectl logs -l app.kubernetes.io/name=gatehouse-api --tail=200 || true
 
   publish:
     name: Push image to GHCR
