@@ -1108,3 +1108,19 @@ pre {
   color: var(--ink-soft);
   font-size: 0.82rem;
 }
+
+/* Long headers and JSON lines must wrap inside the panel, not widen the page. */
+.api-panel,
+.api-result {
+  min-width: 0;
+}
+
+.api-note code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.api-result pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -17,7 +17,7 @@ LOCATION=southeastasia
 ENV_NAME=cae-authflow-lab
 APP=authflow-lab
 IMAGE=ghcr.io/cdevmina/authflow-lab:latest
-GH_REPO=CDevmina/authflow-lab
+GH_REPO=CDevmina/gatehouse
 ```
 
 The names still say authflow-lab because that's what this project was called when the live

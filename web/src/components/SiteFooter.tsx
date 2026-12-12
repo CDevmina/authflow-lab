@@ -4,7 +4,7 @@ export function SiteFooter() {
       <span>Gatehouse is a working example of Google sign-in for Next.js, built with Auth.js.</span>
       <span style={{ display: "flex", gap: 20 }}>
         <a href="/privacy">Privacy</a>
-        <a href="https://github.com/CDevmina/authflow-lab/tree/main/web">Source on GitHub</a>
+        <a href="https://github.com/CDevmina/gatehouse/tree/main/web">Source on GitHub</a>
       </span>
     </footer>
   );
