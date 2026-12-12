@@ -13,7 +13,7 @@ helm lint charts/authflow-lab -f ci/kind/values-kind.yaml
 
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
   echo "--- docker build"
-  docker build -t "$IMAGE" .
+  docker build -t "$IMAGE" api
 fi
 kind load docker-image "$IMAGE" --name "$CLUSTER"
 

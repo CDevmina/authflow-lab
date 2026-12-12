@@ -1,28 +1,28 @@
-name: Gatehouse
+name: Web
 
-# Vercel builds and deploys Gatehouse on its own. This runs ESLint (which
+# Vercel builds and deploys the web app on its own. This runs ESLint (which
 # Vercel's build skips) and the type-checked production build when anything
-# under gatehouse/ changes. next build is also the type check: it generates
+# under web/ changes. next build is also the type check: it generates
 # the PageProps and LayoutProps types that a bare tsc run can't see.
 
 on:
   pull_request:
-    paths: ["gatehouse/**", ".github/workflows/gatehouse.yml"]
+    paths: ["web/**", ".github/workflows/web.yml"]
   push:
     branches: [main]
-    paths: ["gatehouse/**", ".github/workflows/gatehouse.yml"]
+    paths: ["web/**", ".github/workflows/web.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: gatehouse-${{ github.ref }}
+  group: web-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
-    working-directory: gatehouse
+    working-directory: web
 
 jobs:
   check:
@@ -34,7 +34,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: gatehouse/package-lock.json
+          cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run build
