@@ -163,6 +163,5 @@ only holds public keys. CI runs gitleaks over the whole history on every pull re
 ## History
 
 This repo started as authflow-lab, a Spring Boot app that logged in through Asgardeo or Keycloak and
-showed every request and token of the login. That version is described in a Medium article and is
-kept at the `authflow-lab-v1` tag. Gatehouse began in its own repo and moved here with its full
-history.
+showed every request and token of the login. That app became Gatehouse's API, and the repo was renamed
+gatehouse. Gatehouse's web app began in its own repo and moved here with its full history.
