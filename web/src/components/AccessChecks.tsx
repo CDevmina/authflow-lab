@@ -7,7 +7,7 @@ type Check = { label: string; path: string; how: string; verdict: Verdict; statu
 
 const initial: Check[] = [
   { label: "Your dashboard", path: "/dashboard", how: "Any signed-in user", verdict: "wait" },
-  { label: "Session API", path: "/api/me", how: "Any signed-in user", verdict: "wait" },
+  { label: "Session route", path: "/api/session", how: "Any signed-in user", verdict: "wait" },
   { label: "Admin room", path: "/admin", how: "Admins only", verdict: "wait" },
 ];
 

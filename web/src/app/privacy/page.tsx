@@ -16,6 +16,11 @@ export default function PrivacyPage() {
         after 8 hours.
       </p>
       <p>
+        When you press one of the API buttons on the dashboard, Gatehouse signs a five-minute token with your Google
+        account ID, name, email and role, and sends it to Gatehouse&apos;s own API. The API reads the token to answer
+        the request and doesn&apos;t store it.
+      </p>
+      <p>
         You can also remove Gatehouse&apos;s access at any time from your Google account under Security, Third-party
         connections.
       </p>

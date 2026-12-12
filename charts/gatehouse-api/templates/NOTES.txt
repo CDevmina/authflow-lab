@@ -1,0 +1,5 @@
+The Gatehouse API is installed.
+
+Try it locally:
+  kubectl port-forward svc/{{ include "gatehouse-api.fullname" . }} 8080:{{ .Values.service.port }}
+  curl -i http://localhost:8080/api/me     # 401 until you send a Gatehouse token

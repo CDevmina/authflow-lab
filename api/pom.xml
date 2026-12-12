@@ -12,10 +12,10 @@
     </parent>
 
     <groupId>io.github.cdevmina</groupId>
-    <artifactId>authflow-lab</artifactId>
-    <version>0.1.0</version>
-    <name>authflow-lab</name>
-    <description>OAuth2 / OIDC login with PKCE, a token inspector and a scope-protected API</description>
+    <artifactId>gatehouse-api</artifactId>
+    <version>0.2.0</version>
+    <name>gatehouse-api</name>
+    <description>Gatehouse API: checks the access tokens Gatehouse signs, then applies scope and role rules</description>
 
     <properties>
         <java.version>21</java.version>
@@ -28,23 +28,11 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-oauth2-client</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.thymeleaf.extras</groupId>
-            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
         </dependency>
 
         <dependency>

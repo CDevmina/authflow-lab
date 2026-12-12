@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gatehouse-api
+description: Gatehouse API, a stateless resource server that checks tokens signed by the Gatehouse web app
+type: application
+version: 0.2.0
+appVersion: "0.2.0"

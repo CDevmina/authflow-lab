@@ -1,14 +1,6 @@
-# Tests never call a real provider. The client registration comes from TestClientRegistrations,
-# and the resource server only needs a JWK URL that is never fetched (jwt() skips decoding).
-spring:
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          jwk-set-uri: https://idp.example/jwks
-app:
-  api-base-url: http://localhost:8080
-  security:
-    admin-scope: authflow:admin
-    roles-claim: ""
-    admin-role: admin
+# Tests never fetch keys: MockMvc's jwt() skips decoding, and TokenValidatorsTest signs its own tokens.
+gatehouse:
+  issuer: https://gatehouse.test
+  jwks-uri: https://gatehouse.test/.well-known/jwks.json
+  audience: gatehouse-api
+  max-token-lifetime: 10m

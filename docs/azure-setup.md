@@ -1,6 +1,6 @@
-# Azure setup (Container Apps)
+# Azure setup for the API (Container Apps)
 
-One-time setup for the live site. Run these yourself with the Azure CLI (`az login` first).
+One-time setup for the Gatehouse API. The web app runs on Vercel and needs none of this. Run these yourself with the Azure CLI (`az login` first).
 Nothing here is Terraform, and nothing is stored in the repo.
 
 Cost: the app runs on the Consumption plan with `--min-replicas 0`, so it scales to zero when
@@ -20,6 +20,9 @@ IMAGE=ghcr.io/cdevmina/authflow-lab:latest
 GH_REPO=CDevmina/authflow-lab
 ```
 
+The names still say authflow-lab because that's what this project was called when the live
+resources were made. Renaming Azure resources means recreating them, so they kept the old name.
+
 The image must be public on GHCR: GitHub, Packages, authflow-lab, Package settings, Change visibility.
 
 ## 2. Resource group, environment and app
@@ -34,28 +37,16 @@ az containerapp env create --name $ENV_NAME --resource-group $RG --location $LOC
 
 az containerapp create --name $APP --resource-group $RG --environment $ENV_NAME \
   --image $IMAGE --target-port 8080 --ingress external \
-  --cpu 0.5 --memory 1.0Gi --min-replicas 0 --max-replicas 1 \
-  --env-vars SPRING_PROFILES_ACTIVE=asgardeo ASGARDEO_ORG=<your-org> ADMIN_SCOPE=authflow:admin
+  --cpu 0.5 --memory 1.0Gi --min-replicas 0 --max-replicas 1
 
 az containerapp show --name $APP --resource-group $RG --query properties.configuration.ingress.fqdn -o tsv
 ```
 
-`--max-replicas 1` matters: login sessions live in memory, so a second replica would not know you.
+The API has no secrets and no settings to add. By default it trusts tokens signed by
+https://gatehouse-nextjs.vercel.app. For another Gatehouse deployment, set `GATEHOUSE_ISSUER`
+(and `GATEHOUSE_JWKS_URI` if the keys live elsewhere) with `--set-env-vars`.
 
-## 3. Asgardeo credentials as Container Apps secrets
-
-Add `https://<fqdn>/login/oauth2/code/asgardeo` and `https://<fqdn>/` to the app's authorized
-redirect URLs in Asgardeo first. Then:
-
-```bash
-az containerapp secret set --name $APP --resource-group $RG \
-  --secrets asgardeo-client-id=<client-id> asgardeo-client-secret=<client-secret>
-az containerapp update --name $APP --resource-group $RG \
-  --set-env-vars ASGARDEO_CLIENT_ID=secretref:asgardeo-client-id \
-                 ASGARDEO_CLIENT_SECRET=secretref:asgardeo-client-secret
-```
-
-## 4. Let GitHub Actions deploy without a stored password
+## 3. Let GitHub Actions deploy without a stored password
 
 GitHub gets a short-lived token from Azure through OpenID Connect federation. No client secret.
 
@@ -85,7 +76,9 @@ These are identifiers, not secrets. The next push to `main` deploys.
 
 ## Tear down
 
+The live resource group also hosts other apps, so remove only this app:
+
 ```bash
-az group delete --name $RG --yes --no-wait
+az containerapp delete --name $APP --resource-group $RG --yes
 az ad app delete --id $CLIENT_ID
 ```

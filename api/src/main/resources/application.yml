@@ -1,23 +1,16 @@
 spring:
   application:
-    name: authflow-lab
-  profiles:
-    default: asgardeo
+    name: gatehouse-api
 
 server:
   port: ${PORT:8080}
-  # Trust X-Forwarded-* from the ingress so redirect URIs use https in the cloud.
-  forward-headers-strategy: framework
 
-app:
-  # The UI calls its own API through this URL with the logged-in user's access token.
-  api-base-url: http://localhost:${server.port}
-  security:
-    # Scope that unlocks /api/admin/**. Spring turns it into the authority SCOPE_<value>.
-    admin-scope: ${ADMIN_SCOPE:authflow:admin}
-    # Optional: a claim holding role names (dot path, e.g. realm_access.roles). Empty = scopes only.
-    roles-claim: ${ROLES_CLAIM:}
-    admin-role: ${ADMIN_ROLE:admin}
+gatehouse:
+  # The Gatehouse web app signs every access token. Override these to point at another deployment.
+  issuer: ${GATEHOUSE_ISSUER:https://gatehouse-nextjs.vercel.app}
+  jwks-uri: ${GATEHOUSE_JWKS_URI:${gatehouse.issuer}/.well-known/jwks.json}
+  audience: ${GATEHOUSE_AUDIENCE:gatehouse-api}
+  max-token-lifetime: 10m
 
 management:
   endpoints:
