@@ -1,14 +1,14 @@
 name: CI
 
-# The Spring Boot lab at the repo root. Gatehouse (gatehouse/) has its own
-# workflow. Pull requests always run this one, because main requires its
-# checks. Pushes to main that only touch Gatehouse skip it, so they don't
-# rebuild and republish the lab's image.
+# The Spring Boot API in api/, its Helm chart and the secret scan. The web
+# app (web/) has its own workflow. Pull requests always run this one,
+# because main requires its checks. Pushes to main that only touch web/
+# skip it, so they don't rebuild and republish the API image.
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["gatehouse/**", ".github/workflows/gatehouse.yml"]
+    paths-ignore: ["web/**", ".github/workflows/web.yml"]
   pull_request:
   workflow_dispatch:
 
@@ -34,12 +34,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          cache-dependency-path: api/pom.xml
       - run: ./mvnw -B verify
+        working-directory: api
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: surefire-reports
-          path: target/surefire-reports
+          path: api/target/surefire-reports
 
   secrets:
     name: Secret scan
@@ -106,7 +108,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
-          context: .
+          context: api
           push: true
           tags: |
             ${{ env.IMAGE }}:sha-${{ steps.short.outputs.sha }}

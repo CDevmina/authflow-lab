@@ -1,13 +1,13 @@
 # authflow-lab
 
-[![Lab CI](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml)
-[![Gatehouse CI](https://github.com/CDevmina/authflow-lab/actions/workflows/gatehouse.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/gatehouse.yml)
+[![API CI](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/ci.yml)
+[![Web CI](https://github.com/CDevmina/authflow-lab/actions/workflows/web.yml/badge.svg)](https://github.com/CDevmina/authflow-lab/actions/workflows/web.yml)
 
 Two working sign-in apps in one repo:
 
 | | What it is | Stack | Live |
 |---|---|---|---|
-| [Gatehouse](gatehouse/) | "Sign in with Google" for a website, with roles, a locked admin area and a protected API | Next.js 16, Auth.js v5, Google OAuth | https://gatehouse-nextjs.vercel.app |
+| [Gatehouse](web/) | "Sign in with Google" for a website, with roles, a locked admin area and a protected API | Next.js 16, Auth.js v5, Google OAuth | https://gatehouse-nextjs.vercel.app |
 | [The lab](#the-lab-oauth-20-step-by-step) | Logs you in through Asgardeo or Keycloak and shows every request and token of the login | Spring Boot 3.5, Java 21, Helm, Azure | [authflow-lab on Azure](https://authflow-lab.victoriousisland-2e8537b5.southeastasia.azurecontainerapps.io) |
 
 Gatehouse is the one to copy from if you want Google sign-in in your own app. The lab is for
@@ -15,7 +15,7 @@ seeing what actually happens behind a "Sign in" button.
 
 ## Gatehouse: Google sign-in for Next.js
 
-![Gatehouse home page](gatehouse/docs/home.png)
+![Gatehouse home page](web/docs/home.png)
 
 Sign in with Google and Gatehouse issues you an access pass, shows your live session, and lets you
 try an admin page you aren't allowed into. It covers what most apps need on day one:
@@ -31,14 +31,14 @@ try an admin page you aren't allowed into. It covers what most apps need on day 
 - No database: the session is an encrypted, httpOnly cookie that lasts 8 hours.
 
 ```bash
-cd gatehouse
+cd web
 npm install
 cp .env.example .env.local   # set AUTH_DEMO_LOGIN=1 to try it without Google credentials
 npm run dev
 ```
 
 Setup for your own Google client, the environment variables and a map of the code are in
-[gatehouse/README.md](gatehouse/README.md). Gatehouse started in its own repo
+[web/README.md](web/README.md). Gatehouse started in its own repo
 (`nextjs-google-auth`) and moved here with its full history.
 
 ## The lab: OAuth 2.0 step by step
@@ -122,7 +122,7 @@ You need Java 21. Docker is only needed for the Keycloak option.
 
 ```bash
 docker compose up -d
-SPRING_PROFILES_ACTIVE=keycloak ./mvnw spring-boot:run
+cd api && SPRING_PROFILES_ACTIVE=keycloak ./mvnw spring-boot:run
 ```
 
 Open http://localhost:8080 and log in as `alice` / `alice` (has the admin role) or `bob` / `bob`
@@ -133,13 +133,13 @@ Open http://localhost:8080 and log in as `alice` / `alice` (has the admin role) 
 ```bash
 cp .env.example .env      # fill in your org, client ID and secret
 set -a; . ./.env; set +a
-./mvnw spring-boot:run
+cd api && ./mvnw spring-boot:run
 ```
 
 #### Tests
 
 ```bash
-./mvnw verify
+cd api && ./mvnw verify
 ```
 
 ### Point it at your own tenant
